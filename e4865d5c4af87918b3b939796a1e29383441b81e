@@ -1,0 +1,20 @@
+## Conversation
+Add native DeepSeek V4.1 prompt rendering and unified output parsing.
+
+## Actions
+Added a text formatter, scanner-based DSML parser, reference fixtures, and conformance cases. Verified renderer and parser tests, conformance, formatting, and Clippy.
+
+## Errors & Mistakes
+Initial decoding mishandled partial closing markers and marker text inside string arguments. Boundary tests exposed both cases. Named reasoning effort also required normalization before comparison with the reference encoder.
+
+## Dead Ends
+A separate decoder dependency duplicated scanner responsibilities and failed boundary cases. The implementation uses the existing scanner framework.
+
+## Hints for Future Agents
+String arguments preserve whitespace and marker text. Non-string arguments must be valid JSON. Emit a tool call only after its invocation closes. Top-level reasoning effort takes precedence over template arguments.
+
+## Codebase Discoveries
+The reference encoder receives numeric effort after API normalization. Native V4.1 generation headers are part of its message transitions.
+
+## Open Questions
+None.
