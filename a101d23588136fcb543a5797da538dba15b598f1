@@ -1,0 +1,20 @@
+## Conversation
+Review native V4.1 text formatting and correct narrow public API contract gaps.
+
+## Actions
+Read the renderer, protocol types, Python reference, and existing tests. Add failing regressions, reject explicit namespaces, preserve qualified names, and report the fixed generation header accurately. Run renderer tests and Clippy successfully. Start the required conformance render.
+
+## Errors & Mistakes
+The two new regression tests failed before the implementation change. Report generation initially failed because the package cache was unavailable, then because the package runner panicked. Retry with the existing environment succeeded in starting the render.
+
+## Dead Ends
+Do not extend the typed OpenAI API with namespace support. Do not rewrite shared V4 transition logic to add generation-header configuration.
+
+## Hints for Future Agents
+V4.1 uses fixed reference-encoder generation transitions. The capability flag now reports that restriction. Qualified names remain valid; explicit namespace fields are rejected by the raw encoder and custom formatter path.
+
+## Codebase Discoveries
+The standard typed chat tool definitions and calls do not expose namespace fields. The formatter now reuses the public encoder normalization after tool injection.
+
+## Open Questions
+Conformance render completion is verified separately after this commit.
