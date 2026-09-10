@@ -1,0 +1,20 @@
+## Conversation
+Add native DeepSeek V4.1 prompt rendering with reference-compatible reasoning effort behavior.
+
+## Actions
+Read the vLLM tokenizer and request parameter merge behavior. Added a regression for normalized reasoning effort. Unified top-level and template effort mapping and documented precedence. Ran renderer tests, strict clippy, and the conformance renderer.
+
+## Errors & Mistakes
+The regression initially failed because template low mapped to 50 instead of 25. An intermediate edit removed the drop_thinking binding and failed compilation; the binding was restored before validation.
+
+## Dead Ends
+Separate API and template string mappings cannot preserve effort after the API normalizer copies the string into template arguments.
+
+## Hints for Future Agents
+Both locations use low=25, high=50, xhigh=75, and max=100. Explicit top-level effort wins. Numeric template effort accepts integers from 1 through 100.
+
+## Codebase Discoveries
+The upstream request layer merges non-null top-level effort after template arguments. A normalized request therefore carries matching strings in both fields.
+
+## Open Questions
+None
