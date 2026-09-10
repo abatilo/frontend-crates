@@ -1,20 +1,34 @@
 ## Conversation
 Add native DeepSeek V4.1 prompt rendering and unified output parsing.
 
+Follow-up: update only the reasoning-effort compatibility item in PR #224 and its Dynamo dependency PR, amend the existing commits, and preserve unrelated review work. The user approved adopting the current published encoder mapping.
+
 ## Actions
 Added a text formatter, scanner-based DSML parser, reference fixtures, and conformance cases. Verified renderer and parser tests, conformance, formatting, and Clippy.
+
+Compared Hugging Face encoder revisions 517ef625df97ec57aadc91b67506a57c20fdc5bb, df42c109f1defefcbfcedbe7d905718a12266e40, and dba1be0a40aa45a94ad051997016db3960a90277. Updated existing regression expectations before implementation: the old renderer produced 9 passing and 3 failing V4.1 tests. Adopted low=50, high=75, max=100, default=75; rejected xhigh at top-level and in both template aliases. Updated reference attribution and pinned the README source. cargo +1.96.1 test --locked -p dynamo-renderer passed 165 tests, with 2 existing ignored tests. Formatting, diff checks, and renderer Clippy with -D warnings passed. The required conformance report is being rendered separately and will be recorded after completion.
 
 ## Errors & Mistakes
 Initial decoding mishandled partial closing markers and marker text inside string arguments. Boundary tests exposed both cases. Named reasoning effort also required normalization before comparison with the reference encoder.
 
+The first conformance render failed with ModuleNotFoundError: No module named yaml; the next failed for jinja2. Retried in an isolated uv environment with both packages. The shell exported RUSTUP_TOOLCHAIN=1.97.1; all Rust validation explicitly selected the repository pin +1.96.1.
+
 ## Dead Ends
 A separate decoder dependency duplicated scanner responsibilities and failed boundary cases. The implementation uses the existing scanner framework.
+
+gh stack view confirmed this branch is not in a gh-stack branch chain. The two PRs are in separate repositories, so restacking means repinning all four frontend crates in both Dynamo workspaces after this amendment.
 
 ## Hints for Future Agents
 String arguments preserve whitespace and marker text. Non-string arguments must be valid JSON. Emit a tool call only after its invocation closes. Top-level reasoning effort takes precedence over template arguments.
 
+The numeric fixture inputs are explicit and remain valid; do not rewrite their expected prompts just because named aliases changed. None still disables thinking. The change originated in encoder revision df42c109 on 2026-09-10 at 07:17 UTC. Historical test results named high used budget 50 and are not evidence for current high=75.
+
 ## Codebase Discoveries
 The reference encoder receives numeric effort after API normalization. Native V4.1 generation headers are part of its message transitions.
 
+The standalone encoder default remains the name high; its mapping changed from 50 to 75. xhigh was removed while numeric 75 remains accepted.
+
 ## Open Questions
 None.
+
+Other review items remain pending, including Unified conformance coverage. Current validation covers rendering, not live model output or full upstream CI. The Dynamo PR stays draft until this frontend PR merges and the required crates are released.
