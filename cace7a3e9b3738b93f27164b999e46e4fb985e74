@@ -1,0 +1,20 @@
+## Conversation
+Add native DeepSeek V4.1 text prompt support.
+
+## Actions
+Share the V4 rendering loop, add V4.1 boundaries and effort controls, and compare 17 synthetic prompts with the public Python encoder. Renderer tests and Clippy pass. Render the conformance report without committing it.
+
+## Errors & Mistakes
+Initial offline checks lacked arrayref. Report generation needed a writable cache and PyYAML. Initial template-option tests used a request type without template arguments; the tests now use the request trait adapter.
+
+## Dead Ends
+The reference Rust encoder does not expose arbitrary numeric effort and differs from the Python encoder for assistant history without reasoning.
+
+## Hints for Future Agents
+API effort names follow vLLM. Template effort accepts numeric values and the reference encoder names. Preserve the distinct mappings and mid-system reasoning cutoff.
+
+## Codebase Discoveries
+The standard protocol request does not implement template arguments; consumers expose them through OAIChatLikeRequest. V4 rendering can be reused without changing existing V4 output.
+
+## Open Questions
+Live frontend integration and named or required tool-choice behavior need end-to-end validation. Existing conformance captures report one red result and are not V4.1 validation.
