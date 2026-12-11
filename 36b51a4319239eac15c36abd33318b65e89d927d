@@ -1,0 +1,20 @@
+## Conversation
+Add native DeepSeek V4.1 DSML support.
+
+## Actions
+Register the unified parser and add 23 synthetic conformance cases. Validate 545 parser tests, 12 parity tests, 11 capture tests, and 190 Python tests. Two Python tests are skipped. Clippy passes.
+
+## Errors & Mistakes
+Generic DSML closing-prefix matching can truncate valid string values or complete an unfinished invocation. Quoted parameter names can contain spaces.
+
+## Dead Ends
+A separate decoder dependency is unnecessary because the shared scanner supplies streaming, reasoning, and guided-output handling.
+
+## Hints for Future Agents
+Emit calls only after their complete invocation closes. Preserve string whitespace and match the exact parameter closing tag inside arguments.
+
+## Codebase Discoveries
+Unified-only families need no tool-only fixture registration. The conformance capture version must match the parser release.
+
+## Open Questions
+None
