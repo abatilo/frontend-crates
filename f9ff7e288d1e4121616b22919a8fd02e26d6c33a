@@ -1,0 +1,32 @@
+## Intent & Decisions
+- Goal: fix ai-dynamo/frontend-crates#812 as a narrow bug fix that stays under the 100-changed-line limit of CONTRIBUTING.md (96 changed lines), opened as draft PR #813.
+- The walk is a private function in parsers/v2 policy.rs with its own keyword list. A copy was written instead of a call to `keyword_kind` in dynamo-structural-tag, because `keyword_kind` is private and a change that spans crates or adds public API needs a Contribution Request under CONTRIBUTING.md. The PR description offers the move as an alternative.
+- The fix is in `resolve_tool_schema`, so it serves every builder that forwards the schema. Builders that take `declared_tool_schema` (Kimi K3, Ergo), `structured_output_schema`, and parsers/v1 are unchanged on purpose.
+- A schema with `unevaluatedItems` is left as written, because `items: {}` would make `unevaluatedItems` apply to no item under JSON Schema.
+
+## Actions & Verification
+- Opened ai-dynamo/frontend-crates#812, mlc-ai/xgrammar#1173 and draft PR ai-dynamo/frontend-crates#813.
+- At this commit, on macOS arm64 with Rust 1.96.1: cargo fmt --check exit 0; cargo clippy --locked -p dynamo-parsers-v2 --all-targets -- -D warnings exit 0; cargo test --locked -p dynamo-parsers-v2: 1520 passed, 0 failed, 16 ignored; structural_tag_xgrammar --ignored: 13 passed with xgrammar 0.2.8 and with 0.2.7.
+- Before the fix, the new contract test failed for the four accepting cases (type-only and nullable arrays rejected at the first item, the two prefixItems cases at the second item).
+- Limit: ci/rust.sh and the workspace tests were not run. conformance-publisher does not compile on macOS (renameat2). 24 tests of dynamo-conformance-fixtures-v2 fail on macOS because flock is missing; the same 24 fail on main at ec92539b.
+- Only the DeepSeek V4.1 builder was run against xgrammar. The other styles were checked with xgrammar alone.
+
+## Errors & Mistakes
+- Three shapes of the walk were written before the diff fit the limit. Constant arrays of keyword names did not help, because rustfmt puts each string on its own line.
+
+## Attempts & Outcomes
+- A walk that enters every value except enum, const, default and examples was rejected: it would read a `properties` map as a schema and could add a property named `items`.
+
+## Findings & Constraints
+- xgrammar compiles a structural-tag schema in strict mode. In the XML styles, a bare {"type":"array"} property accepts only []. In the json style, the same happens once the array has another keyword such as maxItems (mlc-ai/xgrammar#833, described there as the documented strict-mode behavior).
+- xgrammar reads a schema without `type` that has `prefixItems` as an array; the contract test covers that case.
+- `"items": {}` is accepted by xgrammar 0.2.7, 0.2.8, 0.2.9 and main at e9413e1.
+
+## Relevant Files & Commits
+- parsers/structural-tag/src/schema.rs: `keyword_kind`, the shared keyword classification that this walk repeats in part.
+- parsers/v1/src/tool_calling/structural_tag/builder.rs: the unchanged v1 `resolve_tool_schema`.
+- parsers/v2/tests/check_structural_tag_xgrammar.py: the verifier that the contract tests call.
+
+## Open Questions
+- Whether the maintainers prefer to reject such schemas, to move the walk into dynamo-structural-tag, or to cover parsers/v1, Kimi K3, Ergo and response schemas as well.
+- A `$ref` target under an unknown keyword is not visited by the walk.
