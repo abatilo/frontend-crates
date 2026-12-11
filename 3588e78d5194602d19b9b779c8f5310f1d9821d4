@@ -1,0 +1,34 @@
+## Intent & Decisions
+- Goal: fix ai-dynamo/frontend-crates#811 as a narrow bug fix that stays under the 100-changed-line limit of CONTRIBUTING.md (94 changed lines), opened as draft PR #814.
+- The replacement of the schema `true` is local to the DeepSeek builder and covers both dialects (V4 and V4.1). It is not in `resolve_tool_schema`, because the safe name pattern depends on the delimiters of each format.
+- `build_dsml_tool_calls` in parsers/v1 has the same call and was left unchanged on purpose. A change that spans crates needs a Contribution Request under CONTRIBUTING.md. The two copies now differ; the PR description says so.
+- The general PR template was used, with no UNIFIED case, because the change affects grammar generation and not parser output.
+
+## Actions & Verification
+- Opened ai-dynamo/frontend-crates#811, mlc-ai/xgrammar#1174 and draft PR ai-dynamo/frontend-crates#814.
+- At this commit, on macOS arm64 with Rust 1.96.1: cargo fmt --check exit 0; cargo clippy --locked -p dynamo-parsers-v2 --all-targets -- -D warnings exit 0; cargo test --locked -p dynamo-parsers-v2: 1519 passed, 0 failed, 16 ignored; structural_tag_xgrammar --ignored: 13 passed with xgrammar 0.2.8 and with 0.2.7.
+- Before the fix, the new contract test failed for auto-renew, größe and 2fa_code in both dialects (rejected at `auto-`, `grö`, `2`).
+- Limit: ci/rust.sh and the workspace tests were not run. conformance-publisher does not compile on macOS (renameat2). 24 tests of dynamo-conformance-fixtures-v2 fail on macOS because flock is missing; the same 24 fail on main at ec92539b.
+
+## Errors & Mistakes
+- The first version rewrapped the `.map` closure in `tool_call_block` and produced a 100-line diff. A helper that takes the resolved schema keeps the call site to one changed expression.
+- The first full test run stopped at the lib tests, so the failing expectation in tests/shared/deepseek_structural_tag.rs appeared only on the second run. Run the whole package again after each fix.
+
+## Attempts & Outcomes
+- The conformance tests need python3 >= 3.11 (tomllib) on PATH and CONFORMANCE_GOLDEN_ROOT from gen_unified_golden.py. With both in place they still need flock, so they were abandoned on macOS.
+
+## Findings & Constraints
+- xgrammar limits a parameter name to [a-zA-Z_][a-zA-Z0-9_]* for the schema `true` in every XML style (qwen_xml, glm_xml, minimax_xml, deepseek_xml, deepseek_v4_1_xml). An explicit `propertyNames` pattern lifts the limit on 0.2.7, 0.2.8, 0.2.9 and main at e9413e1.
+- The pattern ^[^"<>\r\n]+$ must keep excluding the characters that end the DSML name attribute or start markup. The contract test pins this with the name `a<b`.
+- CI runs the contracts with xgrammar 0.2.8 (conformance/utils/structural-tag-requirements.in) and has a compatibility job with 0.2.7.
+- CI for an external PR starts only after a maintainer posts `/ok to test <SHA>`.
+
+## Relevant Files & Commits
+- parsers/v2/src/structural_tag/policy.rs: `resolve_tool_schema` returns `true` for a tool that is not enforced.
+- parsers/v1/src/tool_calling/structural_tag/dsml.rs: the unchanged v1 copy of the call.
+- parsers/v2/tests/check_structural_tag_xgrammar.py: the verifier that the contract tests call.
+- mlc-ai/xgrammar PR 1038 (closed, unmerged): a wider name rule on the xgrammar side.
+
+## Open Questions
+- Whether the maintainers want the same fix in parsers/v1 and in the other XML formats, each of which needs its own pattern and a check of its parser.
+- Whether the maintainers want UNIFIED cases although parser output does not change.
